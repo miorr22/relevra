@@ -1,0 +1,400 @@
+{
+  "python": [
+    "python"
+  ],
+  "java": [
+    "java"
+  ],
+  "sql": [
+    "sql"
+  ],
+  "javascript": [
+    "javascript",
+    "java script"
+  ],
+  "html": [
+    "html"
+  ],
+  "css": [
+    "css"
+  ],
+  "power_bi": [
+    "power bi",
+    "powerbi"
+  ],
+  "tableau": [
+    "tableau"
+  ],
+  "aws": [
+    "aws",
+    "amazon web services"
+  ],
+  "azure": [
+    "azure",
+    "microsoft azure"
+  ],
+  "api": [
+    "api",
+    "apis"
+  ],
+  "seo": [
+    "seo",
+    "search engine optimization"
+  ],
+  "quality_assurance": [
+    "quality assurance",
+    "qa"
+  ],
+  "network_security": [
+    "network security"
+  ],
+  "database_management": [
+    "database management"
+  ],
+  "data_analysis": [
+    "data analysis"
+  ],
+  "data_visualization": [
+    "data visualization",
+    "data visualisation"
+  ],
+  "data_modeling": [
+    "data modeling",
+    "data modelling"
+  ],
+  "statistical_analysis": [
+    "statistical analysis"
+  ],
+  "business_intelligence": [
+    "business intelligence"
+  ],
+  "software_testing": [
+    "software testing",
+    "testing methodologies"
+  ],
+  "test_automation": [
+    "test automation",
+    "automated testing"
+  ],
+  "performance_testing": [
+    "performance testing",
+    "load testing"
+  ],
+  "regression_testing": [
+    "regression testing"
+  ],
+  "selenium": [
+    "selenium"
+  ],
+  "jmeter": [
+    "jmeter"
+  ],
+  "debugging": [
+    "debugging"
+  ],
+  "troubleshooting": [
+    "troubleshooting"
+  ],
+  "ci_cd": [
+    "ci/cd",
+    "continuous integration",
+    "continuous deployment"
+  ],
+  "docker": [
+    "docker"
+  ],
+  "kubernetes": [
+    "kubernetes"
+  ],
+  "cloud_computing": [
+    "cloud computing",
+    "cloud infrastructure",
+    "cloud platforms"
+  ],
+  "network_management": [
+    "network management"
+  ],
+  "network_administration": [
+    "network administration"
+  ],
+  "system_administration": [
+    "system administration"
+  ],
+  "network_monitoring": [
+    "network monitoring"
+  ],
+  "network_protocols": [
+    "network protocols"
+  ],
+  "backup_recovery": [
+    "backup and recovery",
+    "disaster recovery"
+  ],
+  "financial_analysis": [
+    "financial analysis"
+  ],
+  "financial_reporting": [
+    "financial reporting"
+  ],
+  "financial_modeling": [
+    "financial modeling",
+    "financial modelling"
+  ],
+  "financial_planning": [
+    "financial planning"
+  ],
+  "accounting": [
+    "accounting"
+  ],
+  "auditing": [
+    "auditing",
+    "audit"
+  ],
+  "tax": [
+    "tax",
+    "taxation"
+  ],
+  "tax_planning": [
+    "tax planning"
+  ],
+  "tax_compliance": [
+    "tax compliance"
+  ],
+  "risk_management": [
+    "risk management"
+  ],
+  "risk_assessment": [
+    "risk assessment"
+  ],
+  "regulatory_compliance": [
+    "regulatory compliance"
+  ],
+  "human_resources": [
+    "human resources",
+    "hr"
+  ],
+  "recruitment": [
+    "recruitment",
+    "recruiting"
+  ],
+  "employee_onboarding": [
+    "employee onboarding",
+    "onboarding"
+  ],
+  "hris": [
+    "hris",
+    "hr information systems",
+    "human resources information system"
+  ],
+  "employee_relations": [
+    "employee relations"
+  ],
+  "performance_management": [
+    "performance management"
+  ],
+  "sales": [
+    "sales"
+  ],
+  "account_management": [
+    "account management"
+  ],
+  "business_development": [
+    "business development"
+  ],
+  "relationship_management": [
+    "relationship management",
+    "client relationship management"
+  ],
+  "negotiation": [
+    "negotiation",
+    "negotiating"
+  ],
+  "customer_service": [
+    "customer service"
+  ],
+  "strategy_development": [
+    "strategy development"
+  ],
+  "process_improvement": [
+    "process improvement"
+  ],
+  "digital_marketing": [
+    "digital marketing"
+  ],
+  "social_media_marketing": [
+    "social media marketing"
+  ],
+  "social_media_management": [
+    "social media management"
+  ],
+  "content_creation": [
+    "content creation"
+  ],
+  "content_marketing": [
+    "content marketing"
+  ],
+  "content_strategy": [
+    "content strategy"
+  ],
+  "content_curation": [
+    "content curation"
+  ],
+  "email_marketing": [
+    "email marketing"
+  ],
+  "google_analytics": [
+    "google analytics"
+  ],
+  "market_research": [
+    "market research"
+  ],
+  "community_engagement": [
+    "community engagement"
+  ],
+  "marketing_automation": [
+    "marketing automation"
+  ],
+  "keyword_research": [
+    "keyword research"
+  ],
+  "graphic_design": [
+    "graphic design"
+  ],
+  "web_design": [
+    "web design"
+  ],
+  "ui_design": [
+    "ui design",
+    "user interface design"
+  ],
+  "ux_design": [
+    "ux design",
+    "user experience design"
+  ],
+  "autocad": [
+    "autocad",
+    "auto cad"
+  ],
+  "adobe_creative_suite": [
+    "adobe creative suite"
+  ],
+  "prototyping": [
+    "prototyping"
+  ],
+  "cad": [
+    "cad"
+  ],
+  "3d_modeling": [
+    "3d modeling",
+    "3d modelling"
+  ],
+  "wireframing": [
+    "wireframing"
+  ],
+  "responsive_design": [
+    "responsive design"
+  ],
+  "color_theory": [
+    "color theory"
+  ],
+  "space_planning": [
+    "space planning"
+  ],
+  "engineering": [
+    "engineering"
+  ],
+  "mechanical_engineering": [
+    "mechanical engineering"
+  ],
+  "civil_engineering": [
+    "civil engineering"
+  ],
+  "structural_analysis": [
+    "structural analysis"
+  ],
+  "quality_control": [
+    "quality control"
+  ],
+  "root_cause_analysis": [
+    "root cause analysis"
+  ],
+  "classroom_management": [
+    "classroom management"
+  ],
+  "curriculum_development": [
+    "curriculum development"
+  ],
+  "student_assessment": [
+    "student assessment"
+  ],
+  "special_education": [
+    "special education"
+  ],
+  "behavior_management": [
+    "behavior management",
+    "behaviour management"
+  ],
+  "iep": [
+    "iep",
+    "ieps",
+    "individualized education plan",
+    "individualized education plans"
+  ],
+  "communication": [
+    "communication",
+    "communication skills"
+  ],
+  "problem_solving": [
+    "problem solving",
+    "problem-solving",
+    "problem solving skills",
+    "problem-solving skills"
+  ],
+  "leadership": [
+    "leadership",
+    "team leadership"
+  ],
+  "project_management": [
+    "project management"
+  ],
+  "attention_to_detail": [
+    "attention to detail"
+  ],
+  "excel": [
+    "excel",
+    "microsoft excel"
+  ],
+  "pandas": [
+    "pandas"
+  ],
+  "git": [
+    "git",
+    "github",
+    "gitlab"
+  ],
+  "react": [
+    "react",
+    "reactjs",
+    "react.js"
+  ],
+  "typescript": [
+    "typescript"
+  ],
+  "data_cleaning": [
+    "data cleaning",
+    "cleaning datasets",
+    "clean data",
+    "data cleansing"
+  ],
+  "dashboarding": [
+    "dashboards",
+    "dashboarding",
+    "dashboard development"
+  ],
+  "descriptive_statistics": [
+    "descriptive statistics"
+  ],
+  "stakeholder_reporting": [
+    "stakeholder reporting"
+  ]
+}

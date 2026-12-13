@@ -1,0 +1,10 @@
+{
+  "scikit_learn": "1.8.0",
+  "sha256": {
+    "model/hybrid_svm.joblib": "bf0ae4b1c1f20b417395ff29b1e03b34c7ce073f293c0fc05a883aaa864a7e7e",
+    "calibrated_features.py": "cbbd48ac8e49b60c91646db7c4763e243eff59c8d2bed2b4589f5f8f8f466c52",
+    "lexical_features.py": "f4f25b1867d8aac067d6859a7758ac3097d285d4892b782a5a4cc5c4c1d1f65d",
+    "extract_features.py": "4a604f407be78d44f7b91e052b5f84fb3028478104daecca9c25c83fc98bff4c",
+    "skill_lexicon.json": "709e7880d9c788f2e0082924602a4c0a792bb40ac87810fbe58d47f9dd87ee87"
+  }
+}
