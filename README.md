@@ -11,8 +11,8 @@ Relevra is a final-year project that compares resumes with job descriptions. Can
 Applying with the same resume for different roles can leave relevant experience hard to find. A screening tool should recognise similar wording, identify evidence of skill use, and give feedback that someone can act on.
 
 1. Identify resume and job-description features relevant to candidate–job matching.
-2. Develop a machine learning model that uses those features to predict matches.
-3. Build an application that presents job-specific screening results and résumé improvement suggestions.
+2. Construct a machine learning model that uses those features to predict matches.
+3. Develop an application that presents job-specific screening results and résumé improvement suggestions.
 
 ## What you can do
 
