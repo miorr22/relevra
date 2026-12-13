@@ -19,7 +19,7 @@ Applying with the same résumé for different roles can leave relevant experienc
 | View | What to provide | What you get |
 | --- | --- | --- |
 | Candidate screening | One resume and one job description | A model-estimated match score, skill evidence, and job-specific suggestions |
-| Recruiter ranking | Multiple résumés and one job description | A ranking by estimated match score and evidence to review for each candidate |
+| Recruiter ranking | Multiple resumes and one job description | A ranking by estimated match score and evidence to review for each candidate |
 
 The hybrid model combines TF-IDF for shared wording, SBERT for similarity in meaning, and skill-context features for how a skill appears in the resume. The model's match score estimates the probability of a match under the training labels. Use the evidence alongside the score when reviewing an application.
 
