@@ -1,6 +1,6 @@
 # Relevra
 
-Relevra is a final-year project that compares résumés with job descriptions. Candidates can check a résumé for a specific role and see what they could improve. Recruiters can compare several résumés for one role and review the evidence behind each result.
+Relevra is a final-year project that compares resumes with job descriptions. Candidates can check a résumé for a specific role and see what they could improve. Recruiters can compare several résumés for one role and review the evidence behind each result.
 
 **Live demo:** The Render link will be added after the deployment is verified.
 
