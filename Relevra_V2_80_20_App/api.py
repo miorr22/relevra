@@ -1,5 +1,6 @@
 """One local FastAPI origin serving a React build and the evaluated V2 ML backend."""
 import base64,hashlib,io,json,os,secrets,time,tomllib
+from contextlib import asynccontextmanager
 from datetime import datetime,timedelta,timezone,date
 from pathlib import Path
 from threading import Lock
@@ -48,22 +49,31 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
  if google_config is not None:cfg=google_config
  elif config_path.exists():cfg=tomllib.loads(config_path.read_text(encoding='utf-8')).get('google',{})
  ready=bool(cfg.get('client_id') and cfg.get('client_secret') and cfg.get('redirect_uri'))
- with db.db() as c:c.executescript('CREATE TABLE IF NOT EXISTS web_sessions(token_hash TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,csrf TEXT NOT NULL,expires REAL NOT NULL);')
- secret_path=db.path.parent/'web_session_secret';secret_lock=Lock()
- with secret_lock:
-  if not secret_path.exists():
-   with open(secret_path,'x',encoding='utf-8') as f:f.write(secrets.token_urlsafe(48))
-   try:os.chmod(secret_path,0o600)
-   except OSError:pass
-  secret=secret_path.read_text()
- app=FastAPI(title='Relevra local API',docs_url=None,redoc_url=None,openapi_url=None)
+ with db.db() as c:c.executescript('CREATE TABLE IF NOT EXISTS web_sessions(token_hash TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,csrf TEXT NOT NULL,expires DOUBLE PRECISION NOT NULL);')
+ secret=secrets.token_urlsafe(48)
+ if ready:
+  secret_path=db.path.parent/'web_session_secret';secret_lock=Lock()
+  with secret_lock:
+   if not secret_path.exists():
+    with open(secret_path,'x',encoding='utf-8') as f:f.write(secret)
+    try:os.chmod(secret_path,0o600)
+    except OSError:pass
+   secret=secret_path.read_text()
+ @asynccontextmanager
+ async def lifespan(app):
+  try:
+   yield
+  finally:
+   await run_in_threadpool(db.close)
+ app=FastAPI(title='Relevra local API',docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
  app.add_middleware(SessionMiddleware,secret_key=secret,session_cookie='relevra_oidc_state',max_age=600,same_site='lax',https_only=False)
  app.state.store=db;app.state.matcher=engine;app.state.plans=plans
  def digest(token):return hashlib.sha256(token.encode()).hexdigest()
  def get_session(req):
-  token=req.cookies.get(COOKIE,'')
+  token=req.cookies.get(COOKIE)
+  if not token:return None
   with db.db() as c:
-   c.execute('DELETE FROM web_sessions WHERE expires<=?',(time.time(),));row=c.execute('SELECT * FROM web_sessions WHERE token_hash=? AND expires>?',(digest(token),time.time())).fetchone()
+   row=c.execute('SELECT * FROM web_sessions WHERE token_hash=? AND expires>?',(digest(token),time.time())).fetchone()
   return dict(row) if row else None
  def auth(req:Request):
   session=get_session(req)
@@ -76,6 +86,7 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
  def establish(user,response,req):
   old=req.cookies.get(COOKIE);token=secrets.token_urlsafe(40);csrf=secrets.token_urlsafe(32)
   with db.db() as c:
+   c.execute('DELETE FROM web_sessions WHERE expires<=?',(time.time(),))
    if old:c.execute('DELETE FROM web_sessions WHERE token_hash=?',(digest(old),))
    c.execute('INSERT INTO web_sessions VALUES(?,?,?,?)',(digest(token),user['id'],csrf,time.time()+8*3600))
   response.set_cookie(COOKIE,token,max_age=8*3600,httponly=True,samesite='lax',secure=req.url.scheme=='https',path='/')
@@ -158,42 +169,51 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
   start=time.perf_counter()
   try:
    validate_text(resume,'resume');validate_text(jd,'jd');r=await run_in_threadpool(engine.predict,resume,jd)
-   db.event(uid,kind,method,language,duration=time.perf_counter()-start,prediction='MATCH' if r['match_probability']>=.5 else 'NOT MATCH')
+   await run_in_threadpool(db.event,uid,kind,method,language,duration=time.perf_counter()-start,prediction='MATCH' if r['match_probability']>=.5 else 'NOT MATCH')
    return normalize_result(r,language)
   except InputError as e:
-   db.event(uid,kind,method,language,status='failed',duration=time.perf_counter()-start,error_code='validation');raise HTTPException(422,'incomplete_'+str(e))
+   await run_in_threadpool(db.event,uid,kind,method,language,status='failed',duration=time.perf_counter()-start,error_code='validation');raise HTTPException(422,'incomplete_'+str(e))
   except Exception as e:
    print('Relevra inference error:',type(e).__name__,flush=True)
-   db.event(uid,kind,method,language,status='failed',duration=time.perf_counter()-start,error_code='engine');raise HTTPException(503,'backend_unavailable')
+   await run_in_threadpool(db.event,uid,kind,method,language,status='failed',duration=time.perf_counter()-start,error_code='engine');raise HTTPException(503,'backend_unavailable')
+ async def screen(uid,resume,jd,language,method):
+  token=await run_in_threadpool(plans.reserve,uid,'screen')
+  completed=False
+  try:
+   result=await analyze(uid,resume,jd,language,'screen',method)
+   completed=True
+   return result
+  finally:
+   await run_in_threadpool(plans.finish,token,completed)
  @app.post('/api/screen/text')
  async def screen_text(body:TextPair,s=Depends(auth)):
-  with plans.request(s['user_id'],'screen'):return await analyze(s['user_id'],body.resume,body.jd,lang(body.language),'screen','text')
+  return await screen(s['user_id'],body.resume,body.jd,lang(body.language),'text')
  @app.post('/api/screen/file')
  async def screen_file(jd:str=Form(...),language:str=Form('EN'),resume:UploadFile=File(...),s=Depends(auth)):
   language=lang(language);method='PDF' if (resume.filename or '').lower().endswith('.pdf') else 'DOCX'
   try:text=await parse_upload(resume)
   except Exception:
-   db.event(s['user_id'],'screen',method,language,status='failed',error_code='document');raise HTTPException(422,'unreadable_file')
-  with plans.request(s['user_id'],'screen'):return await analyze(s['user_id'],text,jd,language,'screen',method)
+   await run_in_threadpool(db.event,s['user_id'],'screen',method,language,status='failed',error_code='document');raise HTTPException(422,'unreadable_file')
+  return await screen(s['user_id'],text,jd,language,method)
  @app.post('/api/rank')
  async def rank_candidates(jd:str=Form(...),language:str=Form('EN'),resumes:list[UploadFile]=File(...),s=Depends(auth)):
   language=lang(language)
   if not 1<=len(resumes)<=20:raise HTTPException(422,'batch_limit')
   try:validate_text(jd,'jd')
   except InputError:raise HTTPException(422,'incomplete_jd')
-  quota_token=plans.reserve(s['user_id'],'rank');completed=False
+  quota_token=await run_in_threadpool(plans.reserve,s['user_id'],'rank');completed=False
   try:
    rows=[];errors=[]
    for index,file in enumerate(resumes):
     name=Path(file.filename or 'Resume').stem;method='PDF' if (file.filename or '').lower().endswith('.pdf') else 'DOCX'
     try:text=await parse_upload(file)
     except Exception:
-     db.event(s['user_id'],'rank',method,language,status='failed',error_code='document');errors.append(dict(name=name,code='unreadable_file'));continue
+     await run_in_threadpool(db.event,s['user_id'],'rank',method,language,status='failed',error_code='document');errors.append(dict(name=name,code='unreadable_file'));continue
     try:r=await analyze(s['user_id'],text,jd,language,'rank',method);rows.append(dict(r,name=name,source_index=index))
     except HTTPException as e:errors.append(dict(name=name,code=e.detail))
    completed=bool(rows)
    return dict(results=rank(rows),errors=errors)
-  finally:plans.finish(quota_token,completed)
+  finally:await run_in_threadpool(plans.finish,quota_token,completed)
  @app.get('/api/evaluation')
  def evaluation(s=Depends(auth)):
   directory=HERE/'evaluation';manifest=json.loads((directory/'sources.json').read_text())

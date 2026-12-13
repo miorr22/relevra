@@ -1,68 +1,42 @@
-# Relevra V2 80/20 on Render
+# Deploy Relevra on Render Free
 
-Extract the ZIP. In the Git repository linked to Render, place
-`Relevra_V2_80_20_App` alongside the previous deployment folder and commit its
-contents, including `Dockerfile`, `dist/`, `model/` and `evaluation/`.
+This deployment uses Render's Free Docker Web Service and an external Neon
+Free PostgreSQL project. The root [render.yaml](../render.yaml) selects
+`plan: free` and has no disk. Review the plan shown in the dashboard before
+deploying. Render can spin down idle Free services and the first visit after
+sleep can be slower.
 
-In the existing Docker Web Service, set these values under Settings:
+## Set up storage and deploy
 
-| Setting | Value |
-| --- | --- |
-| Branch | main (or the branch that contains the committed folder) |
-| Root Directory | Relevra_V2_80_20_App |
-| Dockerfile Path | ./Dockerfile |
-| Docker Build Context Directory | . |
-| Docker Command | Empty (use Dockerfile CMD) |
-| Health Check Path | /api/health |
+1. Create a project on [Neon](https://console.neon.tech/) using the **Free**
+   plan. In the project's **Connect** dialog, copy the **pooled PostgreSQL
+   connection string**. Keep its `sslmode=require` parameter.
+2. In [Render](https://dashboard.render.com/), open **New → Blueprint** and
+   select your Relevra repository and its deployment branch. Make sure the
+   Blueprint points to the root `render.yaml`.
+3. When Render asks for `DATABASE_URL`, paste the connection string into
+   Render's environment field. Keep it out of GitHub, the README and chat.
+4. Confirm the web service is **Free**, with no disk, and deploy. Once ready,
+   open the service URL displayed in Render. Check its `/api/health` endpoint
+   for `"status":"ready"` and `"registration_available":true`.
+5. Use a disposable test account to register, sign out and sign in again.
+   Run one résumé screening and a small ranking batch. After a redeploy,
+   sign in with the same account to confirm that the database persists.
 
-Save changes and choose **Manual Deploy → Deploy latest commit** if the new
-deployment has not started. Check `/api/health` on the service URL for
-`"version":"dataset-v2-80-20"`. Register or log in, submit a resume and job
-description, then open **Performance**. The health endpoint loads immediately
-and the model loads with the first analysis.
+An existing Render service can use the same branch and `DATABASE_URL` without
+creating another service. Use Docker, the root directory
+`Relevra_V2_80_20_App`, and health check path `/api/health`.
 
-Render builds the pinned Python environment and caches the SBERT weights in the
-image. The package uses email/password sign-in and stores SQLite account data
-under `/var/data`. A persistent Render disk at that path is needed for the
-accounts to survive container replacement. Local accounts from a laptop are
-separate. For custom domains, set `RENDER_EXTERNAL_URL` to the intended single
-HTTPS origin; use that same origin for the application.
+## Accounts and the model
 
-## Fix sign-up and login after a restart
-
-For this build, use a Render Persistent Disk mounted at `/var/data` and keep
-`RELEVRA_DATA_DIR=/var/data` in the service environment. Render supports a disk
-on paid web services. If the service is on the Free plan, using this SQLite
-build for durable accounts requires a plan that supports a disk.
-
-If the old service still has accounts, make a consistent SQLite backup before
-restarting or changing the disk settings. Keep that backup private. Restore
-it as `/var/data/relevra.sqlite3` on the mounted disk while the application is
-stopped and before accepting sign-ups. Starting on an empty disk creates an
-empty account database. Previously lost records can only be restored from an
-existing database or backup.
-
-On Render this build refuses new sign-ups if the configured data directory is
-outside a mounted disk. The form shows a temporary unavailability message.
-Existing accounts still use the configured SQLite database.
-
-After deploying, check that `/api/health` shows
-`"registration_available": true`. Register a disposable test account, sign
-out, and sign in with the same email and password. Restart or redeploy the
-service and sign in again with the same test account to confirm persistence.
-
-## Connect this GitHub repository
-
-If the service already exists, use its Render settings to connect this
-repository and deployment branch. Keep the existing disk or restore the
-database first if moving to a new service. The Docker and health settings
-above apply to the repository layout.
-
-For a new service, the root `render.yaml` is an optional Blueprint that requests
-a paid Standard web service and a 1 GB disk. Review the service plan and
-estimated charges in Render before applying it. The Docker image loads the
-encoder on the first matching request, so verify that the chosen plan has
-enough memory for both screening and batch ranking.
-
-After verification, replace the **Live demo** status in the root README with
-a link labelled **Try Relevra** that uses the service's actual HTTPS URL.
+- New registrations, sessions, profile preferences and aggregate usage data
+  use PostgreSQL when `DATABASE_URL` is set. Local Docker runs can continue
+  to use a named SQLite volume.
+- If an older installation used SQLite, keep the original database or backup.
+  This build does not automatically import old accounts into PostgreSQL.
+- The Docker image uses the full-precision ONNX export of the same pinned
+  MiniLM encoder. It applies the original chunking, mean pooling and
+  L2 normalisation before the fitted SVM. The research evaluation files
+  remain the original V2 results.
+- After the live checks pass, add the actual service address as **Try Relevra**
+  in the root README.

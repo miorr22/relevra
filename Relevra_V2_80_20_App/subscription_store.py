@@ -17,8 +17,8 @@ class SubscriptionStore:
         self.store=store;self.clock=clock
         with store.db() as c:
             c.executescript('''
-            CREATE TABLE IF NOT EXISTS demo_subscriptions(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,expires_at REAL NOT NULL,updated_at REAL NOT NULL);
-            CREATE TABLE IF NOT EXISTS plan_requests(token TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,period TEXT NOT NULL,kind TEXT NOT NULL,status TEXT NOT NULL,created_at REAL NOT NULL);
+            CREATE TABLE IF NOT EXISTS demo_subscriptions(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,expires_at DOUBLE PRECISION NOT NULL,updated_at DOUBLE PRECISION NOT NULL);
+            CREATE TABLE IF NOT EXISTS plan_requests(token TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,period TEXT NOT NULL,kind TEXT NOT NULL,status TEXT NOT NULL,created_at DOUBLE PRECISION NOT NULL);
             CREATE INDEX IF NOT EXISTS plan_request_count ON plan_requests(user_id,period,kind,status);
             ''')
     def period(self):
@@ -31,7 +31,7 @@ class SubscriptionStore:
         active=bool(sub and sub['expires_at']>now)
         counters={}
         for kind,limit in LIMITS.items():
-            used=c.execute("SELECT COUNT(*) FROM plan_requests WHERE user_id=? AND period=? AND kind=? AND (status='success' OR (status='pending' AND created_at>?))",(uid,period,kind,now-1800)).fetchone()[0]
+            used=c.execute("SELECT COUNT(*) AS total FROM plan_requests WHERE user_id=? AND period=? AND kind=? AND (status='success' OR (status='pending' AND created_at>?))",(uid,period,kind,now-1800)).fetchone()['total']
             counters[kind]={'used':used,'limit':None if active else limit,'remaining':None if active else max(0,limit-used)}
         return {'plan':'pro' if active else 'free','demo':True,'currency':'MYR','monthly_price':PRICE_RM,'period':period,'resets_at':reset,'expires_at':datetime.fromtimestamp(sub['expires_at'],TZ).isoformat() if active else None,'usage':counters,'batch_max_resumes':20}
     def snapshot(self,uid):
@@ -40,7 +40,7 @@ class SubscriptionStore:
         now=self.clock()
         # Thirty-day demo once per account. Repeated activation cannot extend it.
         with self.store.db() as c:
-            c.execute('BEGIN IMMEDIATE')
+            self.store.lock_account(c, uid)
             row=c.execute('SELECT expires_at FROM demo_subscriptions WHERE user_id=?',(uid,)).fetchone()
             if row and row['expires_at']<=now:raise ValueError('demo_expired')
             if not row:c.execute('INSERT INTO demo_subscriptions VALUES(?,?,?)',(uid,now+30*86400,now))
@@ -53,7 +53,7 @@ class SubscriptionStore:
         if kind not in LIMITS:raise ValueError('Invalid quota category')
         token=secrets.token_urlsafe(24)
         with self.store.db() as c:
-            c.execute('BEGIN IMMEDIATE')
+            self.store.lock_account(c, uid)
             snap=self._snapshot(c,uid);counter=snap['usage'][kind]
             if counter['limit'] is not None and counter['remaining']==0:
                 raise PlanLimit({'code':'plan_limit','kind':kind,'used':counter['used'],'limit':counter['limit'],'resets_at':snap['resets_at']})

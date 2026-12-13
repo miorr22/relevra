@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -36,14 +37,22 @@ def normalize_resume(text):
 
 class ReviewedV2Matcher:
     def __init__(self):
-        from sentence_transformers import SentenceTransformer
-
         verify_model()
         self.classifier = joblib.load(HERE / "model" / "hybrid_svm.joblib")
         self.match_column = list(self.classifier.classes_).index(1)
-        self.encoder = SentenceTransformer(MODEL_ID, revision=REVISION, device="cpu")
+        encoder_directory = os.getenv("RELEVRA_ONNX_DIR")
+        if encoder_directory:
+            from onnx_encoder import OnnxEncoder
 
-    def embed(self, text):
+            self.encoder = OnnxEncoder(encoder_directory)
+            self.embed = self.encoder.embed
+        else:
+            from sentence_transformers import SentenceTransformer
+
+            self.encoder = SentenceTransformer(MODEL_ID, revision=REVISION, device="cpu")
+            self.embed = self.embed_pytorch
+
+    def embed_pytorch(self, text):
         return self.encoder.encode(token_chunks(text, self.encoder), batch_size=32,
                                    normalize_embeddings=True, convert_to_numpy=True,
                                    show_progress_bar=False)

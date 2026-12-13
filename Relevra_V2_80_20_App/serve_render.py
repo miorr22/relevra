@@ -45,16 +45,17 @@ def has_mounted_data_directory(directory):
 def create_render_app():
     verify_model()
     data_directory = Path(os.environ.get("RELEVRA_DATA_DIR", ROOT / "data"))
+    database_url = os.getenv("DATABASE_URL")
     registration_available = True
-    if os.environ.get("RENDER") == "true":
+    if os.environ.get("RENDER") == "true" and not database_url:
         registration_available = has_mounted_data_directory(data_directory)
         if not registration_available:
             logging.getLogger("uvicorn.error").error(
-                "Registration disabled: no disk mounted for RELEVRA_DATA_DIR=%s",
+                "Registration disabled: set DATABASE_URL or mount a disk for RELEVRA_DATA_DIR=%s",
                 data_directory,
             )
     app = create_app(
-        store=Store(data_directory / "relevra.sqlite3"),
+        store=Store(data_directory / "relevra.sqlite3", database_url=database_url),
         google_config={},
         registration_available=registration_available,
     )
