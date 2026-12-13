@@ -2,17 +2,12 @@ services:
   - type: web
     name: relevra
     runtime: docker
-    # Paid compute tier. Use the existing service settings if Relevra is already on Render.
-    plan: standard
+    plan: free
     rootDir: Relevra_V2_80_20_App
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
     autoDeployTrigger: commit
     envVars:
-      - key: RELEVRA_DATA_DIR
-        value: /var/data
-    disk:
-      name: relevra-data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: DATABASE_URL
+        sync: false

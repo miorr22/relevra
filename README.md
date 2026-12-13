@@ -1,6 +1,6 @@
 # Relevra
 
-Relevra is a final-year project that compares resumes with job descriptions. Candidates can check a résumé for a specific role and see what they could improve. Recruiters can compare several resumes for one role and review the evidence behind each result.
+Relevra is a final-year project that compares résumés with job descriptions. Candidates can check a résumé for a specific role and see what they could improve. Recruiters can compare several résumés for one role and review the evidence behind each result.
 
 **Live demo:** The Render link will be added after the deployment is verified.
 
@@ -8,20 +8,20 @@ Relevra is a final-year project that compares resumes with job descriptions. Can
 
 ## Problem and objectives
 
-Applying with the same resume for different roles can leave relevant experience hard to find. A screening tool should recognise similar wording, identify evidence of skill use, and give feedback that someone can act on.
+Applying with the same résumé for different roles can leave relevant experience hard to find. A screening tool should recognise similar wording, identify evidence of skill use, and give feedback that someone can act on.
 
-1. Identify resume and job-description features relevant to candidate–job matching.
-2. Construct a machine learning model that uses those features to predict matches.
-3. Develop an application that presents job-specific screening results and résumé improvement suggestions.
+1. Identify résumé and job-description features relevant to candidate–job matching.
+2. Develop a machine learning model that uses those features to predict matches.
+3. Build an application that presents job-specific screening results and résumé improvement suggestions.
 
 ## What you can do
 
 | View | What to provide | What you get |
 | --- | --- | --- |
-| Candidate screening | One resume and one job description | A model-estimated match score, skill evidence, and job-specific suggestions |
-| Recruiter ranking | Multiple resumes and one job description | A ranking by estimated match score and evidence to review for each candidate |
+| Candidate screening | One résumé and one job description | A model-estimated match score, skill evidence, and job-specific suggestions |
+| Recruiter ranking | Multiple résumés and one job description | A ranking by estimated match score and evidence to review for each candidate |
 
-The hybrid model combines TF-IDF for shared wording, SBERT for similarity in meaning, and skill-context features for how a skill appears in the resume. The model's match score estimates the probability of a match under the training labels. Use the evidence alongside the score when reviewing an application.
+The hybrid model combines TF-IDF for shared wording, SBERT for similarity in meaning, and skill-context features for how a skill appears in the résumé. The model's match score estimates the probability of a match under the training labels. Use the evidence alongside the score when reviewing an application.
 
 ## Evaluation at a glance
 
@@ -34,7 +34,7 @@ The deployment build includes the V2 80:20 evaluation. On its 2,199-pair test se
 | [updates-log/UPDATES.md](updates-log/UPDATES.md) | Dated changes and verification status |
 | [docs/](docs/) | Methodology and evaluation notes |
 | [Relevra_V2_80_20_App/](Relevra_V2_80_20_App/) | FastAPI backend, compiled React interface, fitted model and aggregate evaluation results |
-| [render.yaml](render.yaml) | Optional Blueprint for a new Render service |
+| [render.yaml](render.yaml) | Free Render Blueprint for the Docker web service and an external PostgreSQL database |
 
 ## Run locally
 
