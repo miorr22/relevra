@@ -8,7 +8,7 @@ Relevra is a final-year project that compares resumes with job descriptions. Can
 
 ## Problem and objectives
 
-Applying with the same résumé for different roles can leave relevant experience hard to find. A screening tool should recognise similar wording, identify evidence of skill use, and give feedback that someone can act on.
+Applying with the same resume for different roles can leave relevant experience hard to find. A screening tool should recognise similar wording, identify evidence of skill use, and give feedback that someone can act on.
 
 1. Identify resume and job-description features relevant to candidate–job matching.
 2. Develop a machine learning model that uses those features to predict matches.
