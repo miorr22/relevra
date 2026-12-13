@@ -1,6 +1,6 @@
 # Relevra
 
-Relevra is a final-year project that compares resumes with job descriptions. Candidates can check a résumé for a specific role and see what they could improve. Recruiters can compare several résumés for one role and review the evidence behind each result.
+Relevra is a final-year project that compares resumes with job descriptions. Candidates can check a résumé for a specific role and see what they could improve. Recruiters can compare several resumes for one role and review the evidence behind each result.
 
 **Live demo:** The Render link will be added after the deployment is verified.
 
@@ -10,7 +10,7 @@ Relevra is a final-year project that compares resumes with job descriptions. Can
 
 Applying with the same résumé for different roles can leave relevant experience hard to find. A screening tool should recognise similar wording, identify evidence of skill use, and give feedback that someone can act on.
 
-1. Identify résumé and job-description features relevant to candidate–job matching.
+1. Identify resume and job-description features relevant to candidate–job matching.
 2. Develop a machine learning model that uses those features to predict matches.
 3. Build an application that presents job-specific screening results and résumé improvement suggestions.
 
@@ -18,10 +18,10 @@ Applying with the same résumé for different roles can leave relevant experienc
 
 | View | What to provide | What you get |
 | --- | --- | --- |
-| Candidate screening | One résumé and one job description | A model-estimated match score, skill evidence, and job-specific suggestions |
+| Candidate screening | One resume and one job description | A model-estimated match score, skill evidence, and job-specific suggestions |
 | Recruiter ranking | Multiple résumés and one job description | A ranking by estimated match score and evidence to review for each candidate |
 
-The hybrid model combines TF-IDF for shared wording, SBERT for similarity in meaning, and skill-context features for how a skill appears in the résumé. The model's match score estimates the probability of a match under the training labels. Use the evidence alongside the score when reviewing an application.
+The hybrid model combines TF-IDF for shared wording, SBERT for similarity in meaning, and skill-context features for how a skill appears in the resume. The model's match score estimates the probability of a match under the training labels. Use the evidence alongside the score when reviewing an application.
 
 ## Evaluation at a glance
 
