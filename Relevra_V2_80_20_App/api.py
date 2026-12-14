@@ -12,7 +12,7 @@ from pydantic import BaseModel,Field
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.concurrency import run_in_threadpool
 from account_store import Store,AccountError,AVATARS,safe_photo
-from matcher_service import MatcherService,validate_text,InputError,rank
+from matcher_service import MatcherService,validate_text,InputError,rank,is_match
 from document_text import uploaded_text
 from feedback import skill_suggestion,evidence_display_row
 from subscription_store import SubscriptionStore,PlanLimit,LIMITS,PRICE_RM
@@ -20,7 +20,7 @@ HERE=Path(__file__).resolve().parent;TZ=timezone(timedelta(hours=8));MAX_FILE=10
 COOKIE='relevra_v2_session'
 
 def normalize_result(r,language):
- out={k:v for k,v in r.items() if k!='skill_evidence'};out['prediction']='MATCH' if r['match_probability']>=.5 else 'NOT_MATCH'
+ out={k:v for k,v in r.items() if k!='skill_evidence'};out['prediction']='MATCH' if is_match(r['match_probability']) else 'NOT_MATCH'
  items=[]
  for item in r.get('skill_evidence',[]):
   row=evidence_display_row(item);row['states']=item['evidence_states'];row['suggestion']=skill_suggestion(item)
@@ -169,7 +169,7 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
   start=time.perf_counter()
   try:
    validate_text(resume,'resume');validate_text(jd,'jd');r=await run_in_threadpool(engine.predict,resume,jd)
-   await run_in_threadpool(db.event,uid,kind,method,language,duration=time.perf_counter()-start,prediction='MATCH' if r['match_probability']>=.5 else 'NOT MATCH')
+   await run_in_threadpool(db.event,uid,kind,method,language,duration=time.perf_counter()-start,prediction='MATCH' if is_match(r['match_probability']) else 'NOT MATCH')
    return normalize_result(r,language)
   except InputError as e:
    await run_in_threadpool(db.event,uid,kind,method,language,status='failed',duration=time.perf_counter()-start,error_code='validation');raise HTTPException(422,'incomplete_'+str(e))

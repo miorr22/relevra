@@ -2,7 +2,14 @@
 import csv,io,re
 from threading import RLock
 from model_v2 import ReviewedV2Matcher
+MATCH_THRESHOLD = 0.35
+
+
 class InputError(ValueError):pass
+
+
+def is_match(probability):
+    return probability >= MATCH_THRESHOLD
 
 def validate_text(value,kind):
     # Content sufficiency guard for the UI, independent of model features.
@@ -36,5 +43,5 @@ def csv_export(rows):
     out=io.StringIO();w=csv.writer(out);w.writerow(['Rank','Candidate','Match probability','Matching Score (%)','Prediction'])
     for r in rows:
         name=r['name'];name="'"+name if name.lstrip().startswith(('=','+','-','@')) else name
-        w.writerow([r['rank'],name,r['match_probability'],100*r['match_probability'],'MATCH' if r['match_probability']>=.5 else 'NOT MATCH'])
+        w.writerow([r['rank'],name,r['match_probability'],100*r['match_probability'],'MATCH' if is_match(r['match_probability']) else 'NOT MATCH'])
     return out.getvalue().encode('utf-8-sig')
