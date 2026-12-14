@@ -2,7 +2,7 @@
 import csv,io,re
 from threading import RLock
 from model_v2 import ReviewedV2Matcher
-MATCH_THRESHOLD = 0.35
+MATCH_THRESHOLD = 0.50
 
 
 class InputError(ValueError):pass
