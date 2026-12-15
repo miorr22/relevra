@@ -15,7 +15,6 @@ from account_store import Store,AccountError,AVATARS,safe_photo
 from matcher_service import MatcherService,validate_text,InputError,rank,is_match
 from document_text import uploaded_text
 from feedback import skill_suggestion,evidence_display_row
-from subscription_store import SubscriptionStore,PlanLimit,LIMITS,PRICE_RM
 HERE=Path(__file__).resolve().parent;TZ=timezone(timedelta(hours=8));MAX_FILE=10*1024*1024
 COOKIE='relevra_v2_session'
 GUEST_COOKIE='relevra_guest_session'
@@ -47,11 +46,25 @@ class TextPair(BaseModel):
  resume:str=Field(max_length=120000);jd:str=Field(max_length=120000);language:str='EN'
 
 def create_app(store=None,matcher=None,google_config=None,*,registration_available=True):
- db=store or Store();plans=SubscriptionStore(db);engine=matcher or MatcherService();config_path=HERE/'google_config.toml';cfg={}
+ db=store or Store();engine=matcher or MatcherService();config_path=HERE/'google_config.toml';cfg={}
  if google_config is not None:cfg=google_config
  elif config_path.exists():cfg=tomllib.loads(config_path.read_text(encoding='utf-8')).get('google',{})
  ready=bool(cfg.get('client_id') and cfg.get('client_secret') and cfg.get('redirect_uri'))
- with db.db() as c:c.executescript('CREATE TABLE IF NOT EXISTS web_sessions(token_hash TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,csrf TEXT NOT NULL,expires DOUBLE PRECISION NOT NULL);')
+ with db.db() as c:
+  c.executescript('''
+   CREATE TABLE IF NOT EXISTS web_sessions(
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    csrf TEXT NOT NULL,
+    expires DOUBLE PRECISION NOT NULL
+   );
+   CREATE TABLE IF NOT EXISTS guest_sessions(
+    token_hash TEXT PRIMARY KEY,
+    csrf TEXT NOT NULL,
+    expires DOUBLE PRECISION NOT NULL
+   );
+   CREATE INDEX IF NOT EXISTS guest_session_expiry ON guest_sessions(expires);
+  ''')
  secret=secrets.token_urlsafe(48)
  if ready:
   secret_path=db.path.parent/'web_session_secret';secret_lock=Lock()
@@ -69,7 +82,7 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
    await run_in_threadpool(db.close)
  app=FastAPI(title='Relevra local API',docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
  app.add_middleware(SessionMiddleware,secret_key=secret,session_cookie='relevra_oidc_state',max_age=600,same_site='lax',https_only=False)
- app.state.store=db;app.state.matcher=engine;app.state.plans=plans
+ app.state.store=db;app.state.matcher=engine
  def digest(token):return hashlib.sha256(token.encode()).hexdigest()
  def get_session(req):
   token=req.cookies.get(COOKIE)
@@ -88,7 +101,7 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
   key=digest(token)
   with db.db() as c:
    row=c.execute('SELECT csrf FROM guest_sessions WHERE token_hash=? AND expires>?',(key,time.time())).fetchone()
-  return {'user_id':None,'guest_id':key,'csrf':row['csrf']} if row else None
+  return {'user_id':None,'csrf':row['csrf']} if row else None
  def workflow_session(req:Request):
   session=get_session(req) or get_guest(req)
   if not session:raise HTTPException(401,'session_expired')
@@ -126,8 +139,6 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
   response.headers['X-Content-Type-Options']='nosniff';response.headers['Referrer-Policy']='same-origin';response.headers['X-Frame-Options']='DENY'
   if req.url.path.startswith('/api/'):response.headers['Cache-Control']='no-store'
   return response
- @app.exception_handler(PlanLimit)
- async def plan_limit(req,exc):return JSONResponse({'detail':exc.detail},status_code=402)
  @app.exception_handler(AccountError)
  async def account_error(req,exc):return JSONResponse({'detail':str(exc)},status_code=400)
  @app.get('/api/health')
@@ -136,19 +147,6 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
  def me(req:Request,response:Response):
   s=get_session(req)
   return dict(user=public_user(db.user(s['user_id'])) if s else None,csrf=s['csrf'] if s else establish_guest(req,response),google_enabled=ready)
- @app.get('/api/plans')
- def plan_options():return dict(demo=True,currency='MYR',monthly_price=PRICE_RM,free_limits=LIMITS,batch_max_resumes=20)
- @app.get('/api/subscription')
- def subscription(s=Depends(workflow_session)):
-  guest_id=s.get('guest_id')
-  return plans.snapshot(guest_id or s['user_id'],bool(guest_id))
- @app.post('/api/subscription/demo')
- def activate_demo(body:dict,s=Depends(auth)):
-  if body.get('confirmed') is not True:raise HTTPException(422,'demo_confirmation_required')
-  try:return plans.activate_demo(s['user_id'])
-  except ValueError:raise HTTPException(409,'demo_expired')
- @app.post('/api/subscription/cancel')
- def cancel_demo(s=Depends(auth)):return plans.cancel_demo(s['user_id'])
  @app.post('/api/auth/register')
  def register(body:Registration,req:Request,response:Response):
   if not registration_available:raise HTTPException(503,'registration_storage_unavailable')
@@ -202,46 +200,39 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
   except Exception as e:
    print('Relevra inference error:',type(e).__name__,flush=True)
    await run_in_threadpool(db.event,uid,kind,method,language,status='failed',duration=time.perf_counter()-start,error_code='engine');raise HTTPException(503,'backend_unavailable')
- async def screen(session,resume,jd,language,method):
-  guest_id=session.get('guest_id');uid=session['user_id']
-  token=await run_in_threadpool(plans.reserve,guest_id or uid,'screen',bool(guest_id))
-  completed=False
-  try:
-   result=await analyze(uid,resume,jd,language,'screen',method)
-   completed=True
-   return result
-  finally:
-   await run_in_threadpool(plans.finish,token,completed,bool(guest_id))
  @app.post('/api/screen/text')
  async def screen_text(body:TextPair,s=Depends(workflow_session)):
-  return await screen(s,body.resume,body.jd,lang(body.language),'text')
+  return await analyze(s['user_id'],body.resume,body.jd,lang(body.language),'screen','text')
  @app.post('/api/screen/file')
  async def screen_file(jd:str=Form(...),language:str=Form('EN'),resume:UploadFile=File(...),s=Depends(workflow_session)):
   language=lang(language);method='PDF' if (resume.filename or '').lower().endswith('.pdf') else 'DOCX'
   try:text=await parse_upload(resume)
   except Exception:
    await run_in_threadpool(db.event,s['user_id'],'screen',method,language,status='failed',error_code='document');raise HTTPException(422,'unreadable_file')
-  return await screen(s,text,jd,language,method)
+  return await analyze(s['user_id'],text,jd,language,'screen',method)
  @app.post('/api/rank')
  async def rank_candidates(jd:str=Form(...),language:str=Form('EN'),resumes:list[UploadFile]=File(...),s=Depends(workflow_session)):
   language=lang(language)
   if not 1<=len(resumes)<=20:raise HTTPException(422,'batch_limit')
   try:validate_text(jd,'jd')
   except InputError:raise HTTPException(422,'incomplete_jd')
-  guest_id=s.get('guest_id')
-  quota_token=await run_in_threadpool(plans.reserve,guest_id or s['user_id'],'rank',bool(guest_id));completed=False
-  try:
-   rows=[];errors=[]
-   for index,file in enumerate(resumes):
-    name=Path(file.filename or 'Resume').stem;method='PDF' if (file.filename or '').lower().endswith('.pdf') else 'DOCX'
-    try:text=await parse_upload(file)
-    except Exception:
-     await run_in_threadpool(db.event,s['user_id'],'rank',method,language,status='failed',error_code='document');errors.append(dict(name=name,code='unreadable_file'));continue
-    try:r=await analyze(s['user_id'],text,jd,language,'rank',method);rows.append(dict(r,name=name,source_index=index))
-    except HTTPException as e:errors.append(dict(name=name,code=e.detail))
-   completed=bool(rows)
-   return dict(results=rank(rows),errors=errors)
-  finally:await run_in_threadpool(plans.finish,quota_token,completed,bool(guest_id))
+  rows = []
+  errors = []
+  for index, file in enumerate(resumes):
+   name = Path(file.filename or 'Resume').stem
+   method = 'PDF' if (file.filename or '').lower().endswith('.pdf') else 'DOCX'
+   try:
+    text = await parse_upload(file)
+   except Exception:
+    await run_in_threadpool(db.event,s['user_id'],'rank',method,language,status='failed',error_code='document')
+    errors.append(dict(name=name,code='unreadable_file'))
+    continue
+   try:
+    result = await analyze(s['user_id'],text,jd,language,'rank',method)
+    rows.append(dict(result,name=name,source_index=index))
+   except HTTPException as exc:
+    errors.append(dict(name=name,code=exc.detail))
+  return dict(results=rank(rows),errors=errors)
  @app.get('/api/evaluation')
  def evaluation(s=Depends(auth)):
   directory=HERE/'evaluation';manifest=json.loads((directory/'sources.json').read_text())
