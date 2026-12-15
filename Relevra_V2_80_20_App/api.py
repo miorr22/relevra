@@ -18,6 +18,8 @@ from feedback import skill_suggestion,evidence_display_row
 from subscription_store import SubscriptionStore,PlanLimit,LIMITS,PRICE_RM
 HERE=Path(__file__).resolve().parent;TZ=timezone(timedelta(hours=8));MAX_FILE=10*1024*1024
 COOKIE='relevra_v2_session'
+GUEST_COOKIE='relevra_guest_session'
+GUEST_AGE=62*24*3600
 
 def normalize_result(r,language):
  out={k:v for k,v in r.items() if k!='skill_evidence'};out['prediction']='MATCH' if is_match(r['match_probability']) else 'NOT_MATCH'
@@ -80,6 +82,28 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
   if not session or not db.user(session['user_id']):raise HTTPException(401,'login_required')
   if req.method not in ('GET','HEAD') and not secrets.compare_digest(req.headers.get('x-csrf-token',''),session['csrf']):raise HTTPException(403,'session_expired')
   return session
+ def get_guest(req):
+  token=req.cookies.get(GUEST_COOKIE)
+  if not token:return None
+  key=digest(token)
+  with db.db() as c:
+   row=c.execute('SELECT csrf FROM guest_sessions WHERE token_hash=? AND expires>?',(key,time.time())).fetchone()
+  return {'user_id':None,'guest_id':key,'csrf':row['csrf']} if row else None
+ def workflow_session(req:Request):
+  session=get_session(req) or get_guest(req)
+  if not session:raise HTTPException(401,'session_expired')
+  if req.method not in ('GET','HEAD') and not secrets.compare_digest(req.headers.get('x-csrf-token',''),session['csrf']):
+   raise HTTPException(403,'session_expired')
+  return session
+ def establish_guest(req,response):
+  guest=get_guest(req)
+  if guest:return guest['csrf']
+  token=secrets.token_urlsafe(40);csrf=secrets.token_urlsafe(32);now=time.time()
+  with db.db() as c:
+   c.execute('DELETE FROM guest_sessions WHERE expires<=?',(now,))
+   c.execute('INSERT INTO guest_sessions VALUES(?,?,?)',(digest(token),csrf,now+GUEST_AGE))
+  response.set_cookie(GUEST_COOKIE,token,max_age=GUEST_AGE,httponly=True,samesite='lax',secure=req.url.scheme=='https',path='/')
+  return csrf
  def public_user(user):
   out={k:v for k,v in user.items() if k not in ('photo','created_at','id')};out['photo']='data:image/jpeg;base64,'+base64.b64encode(user['photo']).decode() if user['photo'] else None
   return out
@@ -109,13 +133,15 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
  @app.get('/api/health')
  def health():return dict(status='ready',model_loaded=engine.model is not None,google_enabled=ready,registration_available=registration_available,version='dataset-v2-80-20')
  @app.get('/api/auth/me')
- def me(req:Request):
+ def me(req:Request,response:Response):
   s=get_session(req)
-  return dict(user=public_user(db.user(s['user_id'])) if s else None,csrf=s['csrf'] if s else None,google_enabled=ready)
+  return dict(user=public_user(db.user(s['user_id'])) if s else None,csrf=s['csrf'] if s else establish_guest(req,response),google_enabled=ready)
  @app.get('/api/plans')
  def plan_options():return dict(demo=True,currency='MYR',monthly_price=PRICE_RM,free_limits=LIMITS,batch_max_resumes=20)
  @app.get('/api/subscription')
- def subscription(s=Depends(auth)):return plans.snapshot(s['user_id'])
+ def subscription(s=Depends(workflow_session)):
+  guest_id=s.get('guest_id')
+  return plans.snapshot(guest_id or s['user_id'],bool(guest_id))
  @app.post('/api/subscription/demo')
  def activate_demo(body:dict,s=Depends(auth)):
   if body.get('confirmed') is not True:raise HTTPException(422,'demo_confirmation_required')
@@ -176,32 +202,34 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
   except Exception as e:
    print('Relevra inference error:',type(e).__name__,flush=True)
    await run_in_threadpool(db.event,uid,kind,method,language,status='failed',duration=time.perf_counter()-start,error_code='engine');raise HTTPException(503,'backend_unavailable')
- async def screen(uid,resume,jd,language,method):
-  token=await run_in_threadpool(plans.reserve,uid,'screen')
+ async def screen(session,resume,jd,language,method):
+  guest_id=session.get('guest_id');uid=session['user_id']
+  token=await run_in_threadpool(plans.reserve,guest_id or uid,'screen',bool(guest_id))
   completed=False
   try:
    result=await analyze(uid,resume,jd,language,'screen',method)
    completed=True
    return result
   finally:
-   await run_in_threadpool(plans.finish,token,completed)
+   await run_in_threadpool(plans.finish,token,completed,bool(guest_id))
  @app.post('/api/screen/text')
- async def screen_text(body:TextPair,s=Depends(auth)):
-  return await screen(s['user_id'],body.resume,body.jd,lang(body.language),'text')
+ async def screen_text(body:TextPair,s=Depends(workflow_session)):
+  return await screen(s,body.resume,body.jd,lang(body.language),'text')
  @app.post('/api/screen/file')
- async def screen_file(jd:str=Form(...),language:str=Form('EN'),resume:UploadFile=File(...),s=Depends(auth)):
+ async def screen_file(jd:str=Form(...),language:str=Form('EN'),resume:UploadFile=File(...),s=Depends(workflow_session)):
   language=lang(language);method='PDF' if (resume.filename or '').lower().endswith('.pdf') else 'DOCX'
   try:text=await parse_upload(resume)
   except Exception:
    await run_in_threadpool(db.event,s['user_id'],'screen',method,language,status='failed',error_code='document');raise HTTPException(422,'unreadable_file')
-  return await screen(s['user_id'],text,jd,language,method)
+  return await screen(s,text,jd,language,method)
  @app.post('/api/rank')
- async def rank_candidates(jd:str=Form(...),language:str=Form('EN'),resumes:list[UploadFile]=File(...),s=Depends(auth)):
+ async def rank_candidates(jd:str=Form(...),language:str=Form('EN'),resumes:list[UploadFile]=File(...),s=Depends(workflow_session)):
   language=lang(language)
   if not 1<=len(resumes)<=20:raise HTTPException(422,'batch_limit')
   try:validate_text(jd,'jd')
   except InputError:raise HTTPException(422,'incomplete_jd')
-  quota_token=await run_in_threadpool(plans.reserve,s['user_id'],'rank');completed=False
+  guest_id=s.get('guest_id')
+  quota_token=await run_in_threadpool(plans.reserve,guest_id or s['user_id'],'rank',bool(guest_id));completed=False
   try:
    rows=[];errors=[]
    for index,file in enumerate(resumes):
@@ -213,7 +241,7 @@ def create_app(store=None,matcher=None,google_config=None,*,registration_availab
     except HTTPException as e:errors.append(dict(name=name,code=e.detail))
    completed=bool(rows)
    return dict(results=rank(rows),errors=errors)
-  finally:await run_in_threadpool(plans.finish,quota_token,completed)
+  finally:await run_in_threadpool(plans.finish,quota_token,completed,bool(guest_id))
  @app.get('/api/evaluation')
  def evaluation(s=Depends(auth)):
   directory=HERE/'evaluation';manifest=json.loads((directory/'sources.json').read_text())
