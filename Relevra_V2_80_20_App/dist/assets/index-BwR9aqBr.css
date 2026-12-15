@@ -123,3 +123,99 @@
   font-size: clamp(2rem, 4vw, 3.25rem);
   line-height: 1.15;
 }
+
+/* Appearance switch and dark palette */
+.theme-selector {
+  display: inline-flex;
+  gap: .125rem;
+  padding: .1875rem;
+  border: 1px solid #cfdde9;
+  border-radius: 999px;
+  background: #eaf1f8;
+  white-space: nowrap;
+}
+
+.theme-selector button {
+  min-height: 2.25rem;
+  padding: .25rem .625rem;
+  border-radius: 999px;
+  color: #344e67;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.theme-selector button[aria-pressed="true"] {
+  background: #fff;
+  color: #142d45;
+}
+
+.theme-selector button:focus-visible {
+  outline: 2px solid #2366ba;
+  outline-offset: 2px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --dark-bg: #101b29;
+  --dark-surface: #19283a;
+  --dark-inset: #22364b;
+  --dark-border: #3b536b;
+  --dark-text: #e7f0fa;
+  --dark-muted: #acbfd3;
+  --dark-link: #94c8ff;
+  background: var(--dark-bg);
+  color: var(--dark-text);
+}
+
+[data-theme="dark"] body {
+  background: radial-gradient(at 90% 0, #192e45, transparent 38%), var(--dark-bg);
+}
+
+[data-theme="dark"] :is(.site-header, .site-footer, .theme-selector, .workflow-guide, .quota-banner, .panel, .choice-card, .suggestion-card, .stat-card, .candidate, .table-scroll, .plan-dialog, .price-card, .pricing-disclosure, .allowance-item, .auth-visual, .empty-state.large, .scope-note, .busy, .context-example, .step-card, .faq-item, .cta-panel, .principle-strip) {
+  background: var(--dark-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text);
+}
+
+[data-theme="dark"] :is(.brand, .language, .text-button, .profile-trigger, .field > span, .upload-zone strong, .busy strong, .feedback-heading h2, .result-stats strong, .stat-card > strong, .candidate-name strong, .candidate-score, .profile-card h2, .footer-top > div > strong, .auth-form-wrap h2, .auth-visual h1, .faq-item summary, td, td strong, td b, .data-table td) {
+  color: var(--dark-text);
+}
+
+[data-theme="dark"] :is(.page-heading > div > p, .choice-card p, .choice-grid .choice-card p, .workflow-guide-steps p, .quota-banner p, .panel-title p, .upload-zone p, .upload-zone small, .field small, .helper, .file-list small, .action-bar > p, .busy p, .small-label, .score-block > small, .result-stats span, .result-context > p, .feedback-heading p, .suggestion-card p, .stat-card > div, .stat-card > small, .scope-note p, .candidate-name span, .empty-state p, .profile-card > p, .auth-form-wrap > p, .auth-visual > p, .or, .footer-top p, .footer-bottom, .mini-links > span, .plan-dialog p, .price-card > p, .pricing-intro > p, .pricing-details p, .price-amount > small, .step-card p, .feature-row p, .faq-item p, blockquote) {
+  color: var(--dark-muted);
+}
+
+[data-theme="dark"] :is(.kicker, .brand-dot, .privacy-chip, .suggestion-card h3, .suggestion-card > span, .footer-top > div > button:not(.brand), .page-heading h1 em, .result-context h2 em, .switch-auth button, .auth-visual em, .pricing-intro h1 em) {
+  color: var(--dark-link);
+}
+
+[data-theme="dark"] :is(.theme-selector button, .segmented button) { color: var(--dark-muted); }
+
+[data-theme="dark"] :is(.theme-selector button[aria-pressed="true"], .segmented button.selected, .plan-label, .step-num, .upload-icon, .scan-loader, .rank-number, .icon-tile, .plan-modal-icon, .avatar.initials, .pricing-demo-label, th) {
+  background: var(--dark-inset);
+  border-color: var(--dark-border);
+  color: var(--dark-link);
+}
+
+[data-theme="dark"] :is(.segmented, .upload-zone, .score-block, .dialog-close, .file-list > div, .data-table tr.highlight) {
+  background: var(--dark-inset);
+  border-color: var(--dark-border);
+}
+
+[data-theme="dark"] :is(input, textarea, select, input:disabled, .btn:not(.dark)) {
+  background: var(--dark-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text);
+}
+
+[data-theme="dark"] :is(.btn:not(.dark):hover:not(:disabled), .upload-zone.drag, .icon-button:hover, .theme-selector button:hover) {
+  background: var(--dark-inset);
+}
+
+[data-theme="dark"] :is(input, textarea)::placeholder { color: #a0b3c8; }
+[data-theme="dark"] .file-list > div > span { color: var(--dark-text); }
+[data-theme="dark"] .notice { background: #3c2c20; border-color: #745538; color: #ffdfad; }
+[data-theme="dark"] .notice.success { background: #1f3b32; border-color: #4b7463; color: #b7ead4; }
+[data-theme="dark"] [data-workflow-role="candidate"] { --workflow-accent: #94c8ff; --workflow-tint: #233d57; }
+[data-theme="dark"] [data-workflow-role="recruiter"] { --workflow-accent: #87dfce; --workflow-tint: #19443f; }
+[data-theme="dark"] .theme-selector button:focus-visible { outline-color: var(--dark-link); }
