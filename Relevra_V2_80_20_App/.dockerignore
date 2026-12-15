@@ -1,0 +1,7 @@
+
+# The current app no longer uses the subscription demo or its frontend bundles.
+subscription_store.py
+dist/assets/index-BwR9aqBr.css
+dist/assets/index-DjZK5Wud.js
+dist/assets/index-auth-7575e8c5f1.js
+dist/assets/index-mSfKSm8G.css
